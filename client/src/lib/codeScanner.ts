@@ -74,7 +74,7 @@ export class CodeScanner {
     for (let i = 0; i < issueCount; i++) {
       const issue = potentialIssues[i];
       this.issues.push({
-        id: `issue-${Date.now()}-${i}`,
+        id: `issue-${Date.now()}-${Math.random().toString(36).substr(2, 9)}-${i}`,
         type: issue.type!,
         functionName: issue.functionName!,
         filePath: issue.filePath!,
