@@ -5,6 +5,7 @@ import { parseChantEffects, combineChantEffects } from '@/lib/chantEffects';
 import { GlyphCanvas } from './GlyphCanvas';
 import { ChantInvocator } from './ChantInvocator';
 import { RitualLog } from './RitualLog';
+import { AgentInterface } from './AgentInterface';
 import { ParticleSystem } from './ParticleSystem';
 
 export function ShinVaelNoctis({ 
@@ -86,13 +87,21 @@ export function ShinVaelNoctis({
         className="absolute left-6 top-6 w-80"
       />
       
-      {/* Right Ritual Log */}
-      <RitualLog
-        sessions={ritualSessions}
-        onRecastSession={handleRecastSession}
-        onClearLog={handleClearLog}
-        className="absolute right-6 top-6 w-96"
-      />
+      {/* Right Side Panels */}
+      <div className="absolute right-6 top-6 w-96 space-y-4">
+        <RitualLog
+          sessions={ritualSessions}
+          onRecastSession={handleRecastSession}
+          onClearLog={handleClearLog}
+        />
+        
+        <AgentInterface
+          onAgentResponse={(response) => {
+            // Agent responses could influence the glyph or provide guidance
+            console.log('Sacred Agent says:', response);
+          }}
+        />
+      </div>
       
       {/* Bottom Control Bar */}
       <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex items-center space-x-4">
