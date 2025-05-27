@@ -1,6 +1,6 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ChantEffect, GlyphCanvasState, GhostMarker } from '@/types/glyph';
+import { ChantEffect, GhostMarker } from '@/types/glyph';
 
 interface GlyphCanvasProps {
   bloomID: string;
@@ -12,16 +12,11 @@ interface GlyphCanvasProps {
 export function GlyphCanvas({ bloomID, chantEffect, reflective, className = '' }: GlyphCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>();
-  const [canvasState, setCanvasState] = useState<GlyphCanvasState>({
-    spiralAngle: 0,
-    bloomRadius: 50,
-    glowIntensity: 1,
-    color: chantEffect.color,
-    spiralSpeed: chantEffect.spiralSpeed,
-    reflectiveMarkers: []
-  });
+  const spiralAngleRef = useRef(0);
 
   // Generate ghost markers for reflective mode
+  const markersRef = useRef<GhostMarker[]>([]);
+  
   useEffect(() => {
     if (reflective) {
       const markers: GhostMarker[] = [];
@@ -35,22 +30,11 @@ export function GlyphCanvas({ bloomID, chantEffect, reflective, className = '' }
           type: ['code', 'function', 'variable'][Math.floor(Math.random() * 3)] as 'code' | 'function' | 'variable'
         });
       }
-      setCanvasState(prev => ({ ...prev, reflectiveMarkers: markers }));
+      markersRef.current = markers;
     } else {
-      setCanvasState(prev => ({ ...prev, reflectiveMarkers: [] }));
+      markersRef.current = [];
     }
   }, [reflective]);
-
-  // Update canvas state when chant effect changes
-  useEffect(() => {
-    setCanvasState(prev => ({
-      ...prev,
-      color: chantEffect.color,
-      spiralSpeed: chantEffect.spiralSpeed,
-      bloomRadius: 50 * chantEffect.bloomSize,
-      glowIntensity: chantEffect.intensity
-    }));
-  }, [chantEffect]);
 
   // Canvas animation loop
   useEffect(() => {
@@ -68,21 +52,27 @@ export function GlyphCanvas({ bloomID, chantEffect, reflective, className = '' }
       const time = Date.now() * 0.001;
 
       // Update spiral angle
-      setCanvasState(prev => ({
-        ...prev,
-        spiralAngle: prev.spiralAngle + prev.spiralSpeed * 0.02
-      }));
+      spiralAngleRef.current += chantEffect.spiralSpeed * 0.02;
+
+      // Create simple state object for drawing
+      const drawState = {
+        spiralAngle: spiralAngleRef.current,
+        bloomRadius: 50 * chantEffect.bloomSize,
+        glowIntensity: chantEffect.intensity,
+        color: chantEffect.color,
+        spiralSpeed: chantEffect.spiralSpeed
+      };
 
       // Draw main spiral bloom
-      drawSpiralBloom(ctx, centerX, centerY, canvasState, time);
+      drawSpiralBloom(ctx, centerX, centerY, drawState, time);
       
       // Draw ghost markers in reflective mode
-      if (reflective && canvasState.reflectiveMarkers.length > 0) {
-        drawGhostMarkers(ctx, canvasState.reflectiveMarkers, time);
+      if (reflective && markersRef.current.length > 0) {
+        drawGhostMarkers(ctx, markersRef.current, time);
       }
 
       // Draw bloom ID
-      drawBloomID(ctx, centerX, centerY - 120, bloomID, canvasState.color);
+      drawBloomID(ctx, centerX, centerY - 120, bloomID, drawState.color);
 
       animationRef.current = requestAnimationFrame(animate);
     };
@@ -94,7 +84,7 @@ export function GlyphCanvas({ bloomID, chantEffect, reflective, className = '' }
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [canvasState, reflective, bloomID]);
+  }, [chantEffect, reflective, bloomID]);
 
   return (
     <motion.div 
@@ -133,7 +123,7 @@ function drawSpiralBloom(
   ctx: CanvasRenderingContext2D, 
   centerX: number, 
   centerY: number, 
-  state: GlyphCanvasState,
+  state: any,
   time: number
 ) {
   const { spiralAngle, bloomRadius, glowIntensity, color } = state;
