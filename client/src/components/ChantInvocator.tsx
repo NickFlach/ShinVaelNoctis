@@ -38,7 +38,7 @@ export function ChantInvocator({ chant, onChantChange, onInvoke, className = '' 
 
   return (
     <motion.div 
-      className={`bg-slate-800/80 backdrop-blur-lg rounded-lg border border-purple-500/30 p-6 ${className}`}
+      className={`bg-slate-800/80 backdrop-blur-lg rounded-lg border border-purple-500/30 p-4 lg:p-6 ${className}`}
       initial={{ opacity: 0, x: -50 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.8 }}
@@ -66,7 +66,7 @@ export function ChantInvocator({ chant, onChantChange, onInvoke, className = '' 
                 type="text"
                 value={chantValue}
                 onChange={(e) => handleChantInput(index, e.target.value)}
-                className="w-full bg-gray-800/70 border border-purple-400/30 rounded-md px-4 py-3 text-gray-100 font-mono text-lg focus:border-purple-400 focus:outline-none transition-all duration-300"
+                className="w-full bg-gray-800/70 border border-purple-400/30 rounded-md px-4 py-3 text-gray-100 font-mono text-base mobile-input touch-manipulation focus:border-purple-400 focus:outline-none transition-all duration-300"
                 placeholder={index === 0 ? "voɲlae" : "tulqaar"}
                 whileFocus={{ scale: 1.02 }}
               />
@@ -111,7 +111,7 @@ export function ChantInvocator({ chant, onChantChange, onInvoke, className = '' 
         <motion.button
           onClick={handleInvocation}
           disabled={isInvoking || chant.every(word => !word.trim())}
-          className="w-full mt-6 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 disabled:from-gray-600 disabled:to-gray-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300"
+          className="w-full mt-6 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 disabled:from-gray-600 disabled:to-gray-700 text-white font-semibold mobile-button touch-manipulation rounded-lg transition-all duration-300"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
