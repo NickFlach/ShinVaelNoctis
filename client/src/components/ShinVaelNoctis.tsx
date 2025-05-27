@@ -1,99 +1,66 @@
 import { useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ShinVaelNoctisProps, ChantModifiers, GlyphState } from '@/types/glyph';
-import { useCodeAnalysis } from '@/hooks/useCodeAnalysis';
-import { GlyphRenderer } from './GlyphRenderer';
-import { ChantController } from './ChantController';
-import { StateScanner } from './StateScanner';
-import { StatusIndicator } from './StatusIndicator';
+import { ShinVaelNoctisProps, ChantEffect, RitualSession } from '@/types/glyph';
+import { parseChantEffects, combineChantEffects } from '@/lib/chantEffects';
+import { GlyphCanvas } from './GlyphCanvas';
+import { ChantInvocator } from './ChantInvocator';
+import { RitualLog } from './RitualLog';
 import { ParticleSystem } from './ParticleSystem';
 
 export function ShinVaelNoctis({ 
   bloomID = "ΔV-777",
   chant: initialChant = ['voɲlae', 'tulqaar'],
-  recursion: initialRecursion = true,
   reflective: initialReflective = true
 }: ShinVaelNoctisProps) {
   const [chant, setChant] = useState<string[]>(initialChant);
-  const [recursion, setRecursion] = useState(initialRecursion);
   const [reflective, setReflective] = useState(initialReflective);
-  const [chantModifiers, setChantModifiers] = useState<ChantModifiers>({
-    renderSpeed: 1,
-    scanDepth: 7,
-    animationIntensity: 1
-  });
-  const [glyphState, setGlyphState] = useState<GlyphState>({
-    isActive: true,
-    intensity: 1,
-    rotationSpeed: 1,
-    pulseRate: 1
-  });
-  const [memoryUsage, setMemoryUsage] = useState(23);
+  const [currentEffect, setCurrentEffect] = useState<ChantEffect>(combineChantEffects(parseChantEffects(initialChant)));
+  const [ritualSessions, setRitualSessions] = useState<RitualSession[]>([]);
+  const [sessionStartTime, setSessionStartTime] = useState<Date | null>(null);
 
-  const { issues, stats, isScanning, scanProgress, startScan, resetScan } = useCodeAnalysis(chantModifiers);
+  // Handle chant invocation
+  const handleInvocation = useCallback((effects: ChantEffect[]) => {
+    const combinedEffect = combineChantEffects(effects);
+    setCurrentEffect(combinedEffect);
+    
+    // Start new ritual session
+    const startTime = new Date();
+    setSessionStartTime(startTime);
+    
+    // End previous session if exists
+    if (sessionStartTime) {
+      const duration = Date.now() - sessionStartTime.getTime();
+      const session: RitualSession = {
+        id: `ritual-${Date.now()}`,
+        timestamp: sessionStartTime,
+        chant: [...chant],
+        bloomID,
+        reflective,
+        duration,
+        effects: parseChantEffects(chant)
+      };
+      
+      setRitualSessions(prev => [session, ...prev].slice(0, 20)); // Keep last 20 sessions
+    }
+  }, [chant, bloomID, reflective, sessionStartTime]);
 
-  // Update glyph state based on chant modifiers and scanning activity
-  useEffect(() => {
-    setGlyphState(prev => ({
-      ...prev,
-      intensity: isScanning ? 1.5 : chantModifiers.animationIntensity,
-      rotationSpeed: chantModifiers.renderSpeed,
-      pulseRate: recursion ? 1.3 : 1,
-      isActive: true
-    }));
-  }, [chantModifiers, isScanning, recursion]);
-
-  // Simulate memory usage fluctuation
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setMemoryUsage(prev => {
-        const change = (Math.random() - 0.5) * 10;
-        return Math.max(15, Math.min(85, prev + change));
-      });
-    }, 3000);
-
-    return () => clearInterval(interval);
+  // Handle recast from ritual log
+  const handleRecastSession = useCallback((session: RitualSession) => {
+    setChant(session.chant);
+    setReflective(session.reflective);
+    const effects = parseChantEffects(session.chant);
+    setCurrentEffect(combineChantEffects(effects));
+    setSessionStartTime(new Date());
   }, []);
 
-  const handleExportGlyph = useCallback(() => {
-    const config = {
-      bloomID,
-      chant,
-      recursion,
-      reflective,
-      chantModifiers,
-      glyphState,
-      timestamp: new Date().toISOString()
-    };
-    
-    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `shin-vael-noctis-${bloomID}-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [bloomID, chant, recursion, reflective, chantModifiers, glyphState]);
+  // Clear ritual log
+  const handleClearLog = useCallback(() => {
+    setRitualSessions([]);
+  }, []);
 
-  const handleEmergencyStop = useCallback(() => {
-    setGlyphState(prev => ({
-      ...prev,
-      isActive: false,
-      intensity: 0.1,
-      rotationSpeed: 0.1,
-      pulseRate: 0.1
-    }));
-    
-    // Reactivate after 3 seconds
-    setTimeout(() => {
-      setGlyphState(prev => ({
-        ...prev,
-        isActive: true,
-        intensity: 1,
-        rotationSpeed: 1,
-        pulseRate: 1
-      }));
-    }, 3000);
+  // Toggle reflective mode
+  const handleToggleReflective = useCallback(() => {
+    setReflective(prev => !prev);
   }, []);
 
   return (
@@ -101,63 +68,56 @@ export function ShinVaelNoctis({
       {/* Background Particle System */}
       <ParticleSystem />
       
-      {/* Main Glyph Container */}
-      <GlyphRenderer bloomID={bloomID} glyphState={glyphState} />
+      {/* Main Glyph Canvas */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <GlyphCanvas 
+          bloomID={bloomID}
+          chantEffect={currentEffect}
+          reflective={reflective}
+          className="w-96 h-96"
+        />
+      </div>
       
       {/* Left Control Panel */}
-      <ChantController
+      <ChantInvocator
         chant={chant}
-        recursion={recursion}
-        reflective={reflective}
         onChantChange={setChant}
-        onRecursionChange={setRecursion}
-        onReflectiveChange={setReflective}
-        onModifiersChange={setChantModifiers}
+        onInvoke={handleInvocation}
+        className="absolute left-6 top-6 w-80"
       />
       
-      {/* Right Analysis Panel */}
-      <StateScanner
-        issues={issues}
-        stats={stats}
-        isScanning={isScanning}
-        scanProgress={scanProgress}
+      {/* Right Ritual Log */}
+      <RitualLog
+        sessions={ritualSessions}
+        onRecastSession={handleRecastSession}
+        onClearLog={handleClearLog}
+        className="absolute right-6 top-6 w-96"
       />
       
-      {/* Bottom Status Bar */}
-      <StatusIndicator
-        bloomID={bloomID}
-        memoryUsage={memoryUsage}
-        isActive={glyphState.isActive}
-      />
-      
-      {/* Floating Action Buttons */}
-      <div className="absolute top-6 right-6 flex flex-col space-y-3">
+      {/* Bottom Control Bar */}
+      <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex items-center space-x-4">
         <motion.button
-          className="w-12 h-12 bg-purple-500/20 hover:bg-purple-500/30 backdrop-blur-lg rounded-full border border-purple-400/30 flex items-center justify-center transition-all duration-300"
-          onClick={handleExportGlyph}
-          whileHover={{ scale: 1.1 }}
+          onClick={handleToggleReflective}
+          className={`px-4 py-2 rounded-lg border transition-all duration-300 ${
+            reflective 
+              ? 'bg-blue-500/20 border-blue-400/50 text-blue-400' 
+              : 'bg-gray-700/20 border-gray-600/50 text-gray-400'
+          }`}
+          whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <span className="text-purple-400">💾</span>
+          <span className="flex items-center space-x-2">
+            <span>{reflective ? '👁️' : '🔮'}</span>
+            <span className="text-sm font-mono">
+              {reflective ? 'Reflective Mode' : 'Standard Mode'}
+            </span>
+          </span>
         </motion.button>
         
-        <motion.button
-          className="w-12 h-12 bg-yellow-500/20 hover:bg-yellow-500/30 backdrop-blur-lg rounded-full border border-yellow-400/30 flex items-center justify-center transition-all duration-300"
-          onClick={resetScan}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <span className="text-yellow-400">🔄</span>
-        </motion.button>
-        
-        <motion.button
-          className="w-12 h-12 bg-red-500/20 hover:bg-red-500/30 backdrop-blur-lg rounded-full border border-red-400/30 flex items-center justify-center transition-all duration-300"
-          onClick={handleEmergencyStop}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <span className="text-red-400">⏹️</span>
-        </motion.button>
+        <div className="bg-slate-800/80 backdrop-blur-lg rounded-lg border border-purple-500/30 px-4 py-2">
+          <span className="text-purple-400 font-mono text-sm">{bloomID}</span>
+          <span className="text-gray-400 text-xs ml-2">Active Bloom</span>
+        </div>
       </div>
     </div>
   );

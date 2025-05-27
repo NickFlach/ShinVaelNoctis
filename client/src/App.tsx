@@ -13,7 +13,6 @@ function Router() {
         <ShinVaelNoctis 
           bloomID="ΔV-777"
           chant={['voɲlae', 'tulqaar']}
-          recursion={true}
           reflective={true}
         />
       } />

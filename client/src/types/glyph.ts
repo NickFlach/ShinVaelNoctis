@@ -1,35 +1,43 @@
 export interface ShinVaelNoctisProps {
   bloomID: string;
   chant: string[];
-  recursion: boolean;
   reflective: boolean;
 }
 
-export interface ChantModifiers {
-  renderSpeed: number;
-  scanDepth: number;
-  animationIntensity: number;
-}
-
-export interface CodeIssue {
-  id: string;
-  type: 'unused' | 'hidden' | 'debug';
-  functionName: string;
-  filePath: string;
-  lineNumber: number;
+export interface ChantEffect {
+  name: string;
+  color: string;
+  intensity: number;
+  spiralSpeed: number;
+  bloomSize: number;
+  glowRadius: number;
   description: string;
 }
 
-export interface ScanStats {
-  unusedCount: number;
-  hiddenCount: number;
-  debugCount: number;
-  totalScanned: number;
+export interface RitualSession {
+  id: string;
+  timestamp: Date;
+  chant: string[];
+  bloomID: string;
+  reflective: boolean;
+  duration: number;
+  effects: ChantEffect[];
 }
 
-export interface GlyphState {
-  isActive: boolean;
-  intensity: number;
-  rotationSpeed: number;
-  pulseRate: number;
+export interface GlyphCanvasState {
+  spiralAngle: number;
+  bloomRadius: number;
+  glowIntensity: number;
+  color: string;
+  spiralSpeed: number;
+  reflectiveMarkers: GhostMarker[];
+}
+
+export interface GhostMarker {
+  id: string;
+  x: number;
+  y: number;
+  opacity: number;
+  symbol: string;
+  type: 'code' | 'function' | 'variable';
 }
