@@ -140,9 +140,10 @@ function drawSpiralBloom(
   
   // Create gradient for glow effect
   const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, bloomRadius * 2);
-  gradient.addColorStop(0, `${color}${Math.floor(glowIntensity * 255).toString(16).padStart(2, '0')}`);
+  const alpha = Math.floor(glowIntensity * 255).toString(16).padStart(2, '0');
+  gradient.addColorStop(0, `${color}${alpha}`);
   gradient.addColorStop(0.5, `${color}40`);
-  gradient.addColorStop(1, 'transparent');
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
 
   // Draw outer glow
   ctx.fillStyle = gradient;
